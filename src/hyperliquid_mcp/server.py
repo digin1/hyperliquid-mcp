@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import sys
+import time
 from typing import Any, Optional
 
 import eth_account
@@ -323,7 +324,7 @@ class HyperliquidMCPServer:
                 ),
                 Tool(
                     name="hyperliquid_place_twap_order",
-                    description="Place a Time-Weighted Average Price (TWAP) order",
+                    description="[Not supported] TWAP orders are not available via the Hyperliquid Python SDK. Use the web UI instead.",
                     inputSchema={
                         "type": "object",
                         "properties": {
@@ -360,7 +361,7 @@ class HyperliquidMCPServer:
                 ),
                 Tool(
                     name="hyperliquid_cancel_twap_order",
-                    description="Cancel a TWAP order by its ID",
+                    description="[Not supported] TWAP cancellation is not available via the Hyperliquid Python SDK. Use the web UI instead.",
                     inputSchema={
                         "type": "object",
                         "properties": {
@@ -1045,12 +1046,11 @@ class HyperliquidMCPServer:
             start_time = int(arguments["startTime"])  # Ensure integer
             end_time = int(arguments["endTime"]) if arguments.get("endTime") else None
             
-            import time as _time
             result = self.info.candles_snapshot(
                 name=coin,
                 interval=interval,
                 startTime=start_time,
-                endTime=end_time if end_time is not None else int(_time.time() * 1000)
+                endTime=end_time if end_time is not None else int(time.time() * 1000)
             )
             
             return {
@@ -1079,7 +1079,13 @@ class HyperliquidMCPServer:
             start_time = int(arguments["startTime"])  # Ensure integer
             end_time = int(arguments["endTime"]) if arguments.get("endTime") else None
             
-            payload = {"type": "vaultDetails", "vaultAddress": vault_address}
+            payload = {
+                "type": "vaultDetails",
+                "vaultAddress": vault_address,
+                "startTime": start_time,
+            }
+            if end_time is not None:
+                payload["endTime"] = end_time
             result = self.info.post("/info", payload)
             
             return {
@@ -1096,7 +1102,6 @@ class HyperliquidMCPServer:
         
         # Utility
         elif name == "hyperliquid_get_server_time":
-            import time
             server_time = int(time.time() * 1000)
             
             return {
