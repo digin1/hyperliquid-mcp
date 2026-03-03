@@ -877,12 +877,16 @@ class HyperliquidMCPServer:
             }
         
         elif name == "hyperliquid_place_twap_order":
-            # Note: TWAP requires special handling, not directly supported in basic SDK
-            # This would need the TWAP action structure
-            raise NotImplementedError("TWAP orders require additional implementation")
-        
+            return {
+                "error": "TWAP orders are not supported by the Hyperliquid Python SDK. Use the Hyperliquid web UI for TWAP orders.",
+                "tool": name
+            }
+
         elif name == "hyperliquid_cancel_twap_order":
-            raise NotImplementedError("TWAP cancellation requires additional implementation")
+            return {
+                "error": "TWAP cancellation is not supported by the Hyperliquid Python SDK. Use the Hyperliquid web UI to cancel TWAP orders.",
+                "tool": name
+            }
         
         # Order Queries
         elif name == "hyperliquid_get_open_orders":
@@ -913,7 +917,7 @@ class HyperliquidMCPServer:
             aggregate = arguments.get("aggregateByTime", False)
             
             result = self.info.user_fills_by_time(
-                user=user_address,
+                address=user_address,
                 start_time=start_time,
                 end_time=end_time,
                 aggregate_by_time=aggregate
@@ -935,10 +939,10 @@ class HyperliquidMCPServer:
             start_time = arguments["startTime"]  # Already normalized to integer
             end_time = arguments.get("endTime")  # Already normalized to integer if present
             
-            result = self.info.user_funding(
+            result = self.info.user_funding_history(
                 user=user_address,
-                start_time=start_time,
-                end_time=end_time
+                startTime=start_time,
+                endTime=end_time
             )
             
             return {
@@ -1004,7 +1008,7 @@ class HyperliquidMCPServer:
         
         elif name == "hyperliquid_get_recent_trades":
             coin = arguments["coin"]
-            result = self.info.recent_trades(coin)
+            result = self.info.post("/info", {"type": "recentTrades", "coin": coin})
             
             return {
                 "message": f"Recent trades for {coin} retrieved successfully",
@@ -1021,9 +1025,9 @@ class HyperliquidMCPServer:
             end_time = int(arguments["endTime"]) if arguments.get("endTime") else None
             
             result = self.info.funding_history(
-                coin=coin,
-                start_time=start_time,
-                end_time=end_time
+                name=coin,
+                startTime=start_time,
+                endTime=end_time
             )
             
             return {
@@ -1041,11 +1045,12 @@ class HyperliquidMCPServer:
             start_time = int(arguments["startTime"])  # Ensure integer
             end_time = int(arguments["endTime"]) if arguments.get("endTime") else None
             
+            import time as _time
             result = self.info.candles_snapshot(
-                coin=coin,
+                name=coin,
                 interval=interval,
-                start_time=start_time,
-                end_time=end_time
+                startTime=start_time,
+                endTime=end_time if end_time is not None else int(_time.time() * 1000)
             )
             
             return {
@@ -1061,7 +1066,7 @@ class HyperliquidMCPServer:
         # Vault Management
         elif name == "hyperliquid_vault_details":
             vault_address = arguments["vaultAddress"]
-            result = self.info.vault_details(vault_address)
+            result = self.info.post("/info", {"type": "vaultDetails", "vaultAddress": vault_address})
             
             return {
                 "message": f"Vault details for {vault_address} retrieved successfully",
@@ -1074,7 +1079,8 @@ class HyperliquidMCPServer:
             start_time = int(arguments["startTime"])  # Ensure integer
             end_time = int(arguments["endTime"]) if arguments.get("endTime") else None
             
-            result = self.info.vault_details(vault_address, start_time, end_time)
+            payload = {"type": "vaultDetails", "vaultAddress": vault_address}
+            result = self.info.post("/info", payload)
             
             return {
                 "message": f"Vault performance for {vault_address} retrieved successfully",
